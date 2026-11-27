@@ -1,0 +1,738 @@
+<div class="bs-wrapper">
+  <!-- 顶部标题栏 -->
+  <div class="bs-header">
+    <div class="bs-header-inner">
+      <div class="bs-header-row">
+        <div class="bs-header-left">
+          <div class="bs-title-tag">LIVE</div>
+          <div class="bs-stat-pod" id="bs-status-pod">
+            <span class="bs-stat-label">状态</span>
+            <span class="bs-stat-val status-text" id="bigscreen-contest-status">{{ '进行中' if contestStatus == 'running' else ( '已结束' if contestStatus == 'ended' else '等待中' ) }}</span>
+          </div>
+        </div>
+        <h1 class="bs-title">🏆 <span id="bigscreen-contest-title-text">{{ contestTitle }}</span></h1>
+        <div class="bs-header-right">
+          <div class="bs-stat-pod">
+            <span class="bs-stat-label">剩余时间</span>
+            <span class="bs-stat-val time-val" id="bigscreen-remaining-time" data-seconds="{{ remainingTime }}">{{ '比赛已结束' if remainingTime <= 0 else remainingTime + '秒' }}</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <style>
+    /* ===== 全局 ===== */
+    .bs-wrapper {
+      font-family: 'Segoe UI', 'Microsoft YaHei', 'PingFang SC', sans-serif;
+      background: #060b1a;
+      color: #c8d6e5;
+      min-height: 100vh;
+      overflow-x: hidden;
+      padding: 0;
+      margin: 0;
+    }
+
+    .section { margin: 0 !important; padding: 0 !important; background: transparent !important; }
+    .main { padding: 0 !important; margin: 0 !important; }
+    body { background: #060b1a !important; }
+
+    /* ===== 顶部 ===== */
+    .bs-header {
+      background: linear-gradient(180deg, #0a1230 0%, #0d1a3a 100%);
+      border-bottom: 2px solid #1a3a6a;
+      padding: 18px 30px 14px;
+      position: relative;
+    }
+    .bs-header::before {
+      content: '';
+      position: absolute;
+      bottom: -2px; left: 0; right: 0;
+      height: 2px;
+      background: linear-gradient(90deg, transparent, #00e5ff, #2196F3, #00e5ff, transparent);
+      animation: headerGlow 3s ease-in-out infinite;
+    }
+    @keyframes headerGlow {
+      0%, 100% { opacity: 0.4; }
+      50% { opacity: 1; }
+    }
+
+    .bs-header-inner {
+      max-width: 1920px;
+      margin: 0 auto;
+    }
+
+    .bs-header-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .bs-header-left,
+    .bs-header-right {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      flex-shrink: 0;
+    }
+    .bs-title-tag {
+      background: #e53935;
+      color: #fff;
+      padding: 4px 14px;
+      border-radius: 3px;
+      font-size: 14px;
+      font-weight: 900;
+      letter-spacing: 3px;
+      animation: livePulse 1.5s ease-in-out infinite;
+    }
+    @keyframes livePulse {
+      0%, 100% { opacity: 1; box-shadow: 0 0 8px rgba(229,57,53,0.6); }
+      50% { opacity: 0.7; box-shadow: 0 0 20px rgba(229,57,53,0.9); }
+    }
+    .bs-title {
+      font-size: 34px;
+      font-weight: 900;
+      color: #fff;
+      letter-spacing: 2px;
+      margin: 0;
+      text-align: center;
+      flex: 1;
+      text-shadow: 0 0 30px rgba(0,229,255,0.4);
+    }
+
+    .bs-stat-pod {
+      background: rgba(10,25,60,0.8);
+      border: 1px solid rgba(0,229,255,0.25);
+      border-radius: 6px;
+      padding: 8px 20px;
+      text-align: center;
+      position: relative;
+      backdrop-filter: blur(4px);
+    }
+    .bs-stat-pod::after {
+      content: '';
+      position: absolute;
+      bottom: -1px; left: 20%; right: 20%;
+      height: 1px;
+      background: rgba(0,229,255,0.5);
+    }
+    .bs-stat-label {
+      display: block;
+      font-size: 10px;
+      color: #5a8ab5;
+      letter-spacing: 2px;
+      margin-bottom: 2px;
+    }
+    .bs-stat-val {
+      font-size: 22px;
+      font-weight: 900;
+      color: #00e5ff;
+      font-family: 'Consolas', 'Courier New', monospace;
+      letter-spacing: 1px;
+    }
+    .bs-stat-val.time-val {
+      color: #ffb74d;
+    }
+    .bs-stat-val.status-text {
+      color: #4caf50;
+    }
+
+    /* ===== 主体布局 ===== */
+    .bs-body {
+      display: grid;
+      grid-template-columns: 2.4fr 1fr;
+      gap: 18px;
+      padding: 18px 30px 14px;
+      max-width: 1920px;
+      margin: 0 auto;
+    }
+
+    /* ===== 面板通用 ===== */
+    .bs-panel {
+      background: rgba(6,20,50,0.7);
+      border: 1px solid rgba(0,180,255,0.2);
+      border-radius: 8px;
+      position: relative;
+      overflow: hidden;
+    }
+    .bs-panel::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 1px;
+      background: linear-gradient(90deg, transparent, rgba(0,229,255,0.5), transparent);
+    }
+    .bs-panel-header {
+      padding: 14px 18px 10px;
+      border-bottom: 1px solid rgba(0,180,255,0.15);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .bs-panel-dot {
+      width: 8px; height: 8px;
+      background: #00e5ff;
+      border-radius: 50%;
+      box-shadow: 0 0 10px rgba(0,229,255,0.6);
+      animation: dotPulse 2s ease-in-out infinite;
+    }
+    @keyframes dotPulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.3; }
+    }
+    .bs-panel-title {
+      font-size: 16px;
+      font-weight: 700;
+      color: #00e5ff;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+    }
+    .bs-panel-body {
+      padding: 14px 16px;
+    }
+
+    /* ===== 排行榜双列 grid ===== */
+    .bs-sb-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+    }
+    .bs-sb-col {
+      background: rgba(4,16,40,0.5);
+      border: 1px solid rgba(0,180,255,0.12);
+      border-radius: 6px;
+      overflow: hidden;
+    }
+    .bs-sb-table {
+      width: 100%;
+      border-collapse: separate;
+      border-spacing: 0;
+    }
+    .bs-sb-table thead th {
+      padding: 10px 8px;
+      font-size: 11px;
+      color: #3a6aaa;
+      letter-spacing: 1.5px;
+      font-weight: 600;
+      text-align: left;
+      border-bottom: 1px solid rgba(0,180,255,0.1);
+      background: rgba(0,10,30,0.4);
+    }
+    .bs-sb-table thead th:first-child { width: 42px; text-align: center; }
+    .bs-sb-table thead th:last-child  { width: 52px; text-align: center; }
+
+    .bs-sb-row {
+      transition: all 0.3s ease;
+      animation: slideUp 0.35s ease;
+    }
+    .bs-sb-row:hover {
+      background: rgba(0,229,255,0.06) !important;
+    }
+    .bs-sb-row td {
+      padding: 10px 8px;
+      font-size: 14px;
+      border-bottom: 1px solid rgba(255,255,255,0.03);
+    }
+    .bs-rank-cell {
+      text-align: center;
+      font-weight: 900;
+      font-size: 16px;
+      font-family: 'Consolas', monospace;
+    }
+    .bs-rank-1 { color: #ffd700; text-shadow: 0 0 10px rgba(255,215,0,0.5); }
+    .bs-rank-2 { color: #c0c0c0; text-shadow: 0 0 8px rgba(192,192,192,0.4); }
+    .bs-rank-3 { color: #cd7f32; text-shadow: 0 0 8px rgba(205,127,50,0.4); }
+    .bs-rank-n  { color: #5a8ab5; }
+
+    .bs-name-cell { font-weight: 700; color: #7dd3fc; font-size: 15px; }
+    .bs-score-cell { text-align: center; font-weight: 900; font-size: 17px; color: #00e5ff; font-family: 'Consolas', monospace; }
+
+    /* ===== 进度条 ===== */
+    .bs-progress { position: relative; height: 4px; background: rgba(255,255,255,0.06); border-radius: 2px; overflow: visible; margin-top: 5px; }
+    .bs-progress-fill { height: 100%; border-radius: 2px; transition: width 0.6s ease; }
+    .bs-progress-icon {
+      position: absolute;
+      top: -15px;
+      font-size: 16px;
+      transition: left 1s ease;
+      z-index: 2;
+      display: inline-block;
+      line-height: 1;
+    }
+    .bs-progress-label { font-size: 10px; color: #5a8ab5; margin-top: 2px; }
+
+    /* 进度条动画 */
+    @keyframes iconBounce { 0%,100%{transform:translateY(0)scale(1);} 30%{transform:translateY(-6px)scale(1.12);} 50%{transform:translateY(-3px)scale(1.04);} 70%{transform:translateY(-5px)scale(1.08);} }
+    @keyframes iconRun    { 0%{transform:translateX(0)rotate(0);} 15%{transform:translateX(2px)rotate(-3deg);} 30%{transform:translateX(4px)rotate(0);} 45%{transform:translateX(2px)rotate(3deg);} 60%{transform:translateX(0)rotate(0);} 75%{transform:translateX(-2px)rotate(-2deg);} 90%{transform:translateX(-1px)rotate(2deg);} 100%{transform:translateX(0)rotate(0);} }
+    @keyframes iconParty { 0%,100%{transform:scale(1)rotate(0);} 25%{transform:scale(1.25)rotate(-8deg);} 50%{transform:scale(1.08)rotate(4deg);} 75%{transform:scale(1.2)rotate(-4deg);} }
+    @keyframes iconPulse { 0%,100%{transform:scale(1);opacity:1;} 50%{transform:scale(1.15);opacity:0.6;} }
+    @keyframes barGlow  { 0%,100%{box-shadow:0 0 4px rgba(0,229,255,0.2);} 50%{box-shadow:0 0 12px rgba(0,229,255,0.5);} }
+
+    .icon-party  { animation: iconParty 0.6s ease-in-out infinite; }
+    .icon-runner { animation: iconRun 0.5s linear infinite; }
+    .icon-hustle { animation: iconBounce 0.7s ease-in-out infinite; }
+    .icon-spark  { animation: iconPulse 0.8s ease-in-out infinite; }
+    .bar-glow { animation: barGlow 1.5s ease-in-out infinite; }
+
+    @keyframes flashRow {
+      0% { box-shadow: inset 0 0 0px rgba(0,229,255,0); }
+      30% { box-shadow: inset 0 0 25px rgba(0,229,255,0.6); background: rgba(0,229,255,0.08) !important; }
+      100% { box-shadow: inset 0 0 0px rgba(0,229,255,0); }
+    }
+    @keyframes slideUp {
+      0% { opacity: 0; transform: translateY(8px); }
+      100% { opacity: 1; transform: translateY(0); }
+    }
+    .flash-me { animation: flashRow 0.8s ease-out 2; }
+
+    /* ===== 播报 ===== */
+    .bs-feed-list {
+      max-height: calc(100vh - 250px);
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .bs-feed-item {
+      padding: 10px 12px;
+      border-radius: 4px;
+      font-size: 13px;
+      border-left: 3px solid;
+      animation: slideUp 0.35s ease;
+    }
+    .bs-feed-ac {
+      background: rgba(0,200,83,0.08);
+      border-color: #00c853;
+    }
+    .bs-feed-fail {
+      background: rgba(255,82,82,0.06);
+      border-color: #ff5252;
+    }
+    .bs-feed-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 4px;
+      font-size: 11px;
+      color: #5a8ab5;
+    }
+    .bs-feed-badge {
+      padding: 2px 8px;
+      border-radius: 3px;
+      font-weight: 700;
+      font-size: 10px;
+      letter-spacing: 1px;
+    }
+    .bs-feed-badge.ac { background: rgba(0,200,83,0.2); color: #69f0ae; }
+    .bs-feed-badge.fail { background: rgba(255,82,82,0.2); color: #ff8a80; }
+    .bs-feed-msg {
+      font-size: 14px;
+      font-weight: 700;
+      margin-bottom: 4px;
+      line-height: 1.3;
+    }
+    .bs-feed-msg.ac { color: #69f0ae; }
+    .bs-feed-msg.fail { color: #ffb74d; }
+    .bs-feed-detail {
+      font-size: 12px;
+      color: #7a9ab5;
+    }
+    .bs-feed-user { color: #ffd54f; font-weight: 700; }
+    .bs-feed-prob { color: #00e5ff; }
+
+    /* ===== 底部状态栏 ===== */
+    .bs-footer {
+      border-top: 1px solid rgba(0,180,255,0.2);
+      background: rgba(10,25,60,0.6);
+      padding: 12px 30px;
+      display: flex;
+      justify-content: center;
+      gap: 40px;
+      flex-wrap: wrap;
+    }
+    .bs-footer-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+      color: #5a8ab5;
+      letter-spacing: 1px;
+    }
+    .bs-footer-val {
+      font-weight: 900;
+      color: #00e5ff;
+      font-family: 'Consolas', monospace;
+      font-size: 15px;
+    }
+
+    /* ===== 扫描线 ===== */
+    .bs-scanline {
+      position: fixed;
+      top: 0; left: 0; right: 0;
+      height: 2px;
+      background: linear-gradient(90deg, transparent, rgba(0,229,255,0.08), transparent);
+      animation: scanDown 4s linear infinite;
+      pointer-events: none;
+      z-index: 9999;
+    }
+    @keyframes scanDown {
+      0% { top: -2px; }
+      100% { top: 100vh; }
+    }
+
+    /* ===== 响应式 ===== */
+    @media (max-width: 1200px) {
+      .bs-body { grid-template-columns: 1fr; }
+      .bs-title { font-size: 26px; }
+    }
+    @media (max-width: 768px) {
+      .bs-sb-grid { grid-template-columns: 1fr; }
+      .bs-title { font-size: 20px; }
+    }
+  </style>
+
+  <!-- 扫描线 -->
+  <div class="bs-scanline"></div>
+
+  <!-- 主体 -->
+  <div class="bs-body" id="bigscreen-container" data-tid="{{ tid }}" data-api-url="{{ apiUrl }}">
+    <!-- 排行榜双列 -->
+    <div class="bs-panel">
+      <div class="bs-panel-header">
+        <div class="bs-panel-dot"></div>
+        <span class="bs-panel-title">REALTIME RANKING</span>
+      </div>
+      <div class="bs-panel-body">
+        <div class="bs-sb-grid">
+          <div class="bs-sb-col">
+            <table class="bs-sb-table">
+              <thead><tr><th>#</th><th>CONTESTANT</th><th>PTS</th></tr></thead>
+              <tbody id="bigscreen-scoreboard-left">
+                {% if scoreboard and scoreboard.length > 0 %}
+                  {% for row in scoreboard %}
+                    {% if row.rank <= 10 %}
+                      {% set pct = (row.solved / (row.problemCount or 1) * 100) %}
+                      <tr class="bs-sb-row" data-uid="{{ row.uid }}" data-rank="{{ row.rank }}" style="{% if row.rank <= 3 %}background: linear-gradient(90deg, rgba(255,215,0,0.08), transparent);{% endif %}">
+                        <td class="bs-rank-cell {% if row.rank == 1 %}bs-rank-1{% elif row.rank == 2 %}bs-rank-2{% elif row.rank == 3 %}bs-rank-3{% else %}bs-rank-n{% endif %}">
+                          {% if row.rank == 1 %}01{% elif row.rank == 2 %}02{% elif row.rank == 3 %}03{% elif row.rank < 10 %}0{{ row.rank }}{% else %}{{ row.rank }}{% endif %}
+                        </td>
+                        <td>
+                          <div class="bs-name-cell">{{ row.displayName if row.displayName else row.uname }}</div>
+                          <div class="bs-progress">
+                            <div class="bs-progress-fill{% if pct >= 100 %} bar-glow{% endif %}" style="width:{{ pct }}%; {% if pct >= 100 %}background:linear-gradient(90deg, #00e676, #00c853);{% elif pct >= 50 %}background:linear-gradient(90deg, #ff9100, #ffab40);{% else %}background:linear-gradient(90deg, #ff5252, #ff7043);{% endif %}"></div>
+                            <span class="bs-progress-icon{% if pct >= 100 %} icon-party{% elif pct >= 60 %} icon-runner{% elif pct >= 30 %} icon-hustle{% else %} icon-spark{% endif %}" style="left:calc({{ pct }}% - 11px);">{% if pct >= 100 %}🎉{% elif pct >= 60 %}🐻{% elif pct >= 30 %}🏃{% else %}🐣{% endif %}</span>
+                          </div>
+                          <div class="bs-progress-label">{{ row.solved }}/{{ row.problemCount or 0 }}</div>
+                        </td>
+                        <td class="bs-score-cell">{{ row.totalScore }}</td>
+                      </tr>
+                    {% endif %}
+                  {% endfor %}
+                {% else %}
+                  <tr><td colspan="3" style="text-align:center; padding:24px; color:#3a6aaa;">NO DATA</td></tr>
+                {% endif %}
+              </tbody>
+            </table>
+          </div>
+          <div class="bs-sb-col">
+            <table class="bs-sb-table">
+              <thead><tr><th>#</th><th>CONTESTANT</th><th>PTS</th></tr></thead>
+              <tbody id="bigscreen-scoreboard-right">
+                {% if scoreboard and scoreboard.length > 0 %}
+                  {% for row in scoreboard %}
+                    {% if row.rank > 10 and row.rank <= 20 %}
+                      {% set pct = (row.solved / (row.problemCount or 1) * 100) %}
+                      <tr class="bs-sb-row" data-uid="{{ row.uid }}" data-rank="{{ row.rank }}">
+                        <td class="bs-rank-cell bs-rank-n">{% if row.rank < 10 %}0{{ row.rank }}{% else %}{{ row.rank }}{% endif %}</td>
+                        <td>
+                          <div class="bs-name-cell">{{ row.displayName if row.displayName else row.uname }}</div>
+                          <div class="bs-progress">
+                            <div class="bs-progress-fill{% if pct >= 100 %} bar-glow{% endif %}" style="width:{{ pct }}%; {% if pct >= 100 %}background:linear-gradient(90deg, #00e676, #00c853);{% elif pct >= 50 %}background:linear-gradient(90deg, #ff9100, #ffab40);{% else %}background:linear-gradient(90deg, #ff5252, #ff7043);{% endif %}"></div>
+                            <span class="bs-progress-icon{% if pct >= 100 %} icon-party{% elif pct >= 60 %} icon-runner{% elif pct >= 30 %} icon-hustle{% else %} icon-spark{% endif %}" style="left:calc({{ pct }}% - 11px);">{% if pct >= 100 %}🎉{% elif pct >= 60 %}🐻{% elif pct >= 30 %}🏃{% else %}🐣{% endif %}</span>
+                          </div>
+                          <div class="bs-progress-label">{{ row.solved }}/{{ row.problemCount or 0 }}</div>
+                        </td>
+                        <td class="bs-score-cell">{{ row.totalScore }}</td>
+                      </tr>
+                    {% endif %}
+                  {% endfor %}
+                {% else %}
+                  <tr><td colspan="3" style="text-align:center; padding:24px; color:#3a6aaa;">NO DATA</td></tr>
+                {% endif %}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 实时播报 -->
+    <div class="bs-panel">
+      <div class="bs-panel-header">
+        <div class="bs-panel-dot" style="background:#ff9100; box-shadow:0 0 10px rgba(255,145,0,0.5);"></div>
+        <span class="bs-panel-title" style="color:#ff9100;">LIVE FEED</span>
+      </div>
+      <div class="bs-panel-body">
+        <div class="bs-feed-list" id="bigscreen-submissions">
+          {% if submissions and submissions.length > 0 %}
+            {% for sub in submissions %}
+              <div class="bs-feed-item {% if sub.isAC %}bs-feed-ac{% else %}bs-feed-fail{% endif %}">
+                <div class="bs-feed-head">
+                  <span class="datetime-bj" data-iso="{{ sub.time }}"></span>
+                  <span class="bs-feed-badge {% if sub.isAC %}ac{% else %}fail{% endif %}">{{ sub.statusText }}</span>
+                </div>
+                <div class="bs-feed-msg {% if sub.isAC %}ac{% else %}fail{% endif %}">{{ sub.message }}</div>
+                <div class="bs-feed-detail">
+                  <span class="bs-feed-user">{{ sub.uname }}</span> ›
+                  <span class="bs-feed-prob">{{ sub.ptitle }}</span>
+                  {% if sub.score > 0 and not sub.isAC %}<span style="margin-left:6px; color:#ffab40;">+{{ sub.score }}</span>{% endif %}
+                </div>
+              </div>
+            {% endfor %}
+          {% else %}
+            <div style="text-align:center; padding:30px; color:#3a6aaa;">NO SUBMISSIONS</div>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 底部 -->
+  <div class="bs-footer">
+    <div class="bs-footer-item">
+      <span>⚡</span> 状态 <span class="bs-footer-val" id="bigscreen-footer-status">{{ '进行中' if contestStatus == 'running' else ( '已结束' if contestStatus == 'ended' else '等待开始' ) }}</span>
+    </div>
+    <div class="bs-footer-item">
+      <span>⏱</span> 剩余 <span class="bs-footer-val" id="bigscreen-remaining-time-bottom" data-seconds="{{ remainingTime }}">{{ '--' if remainingTime <= 0 else remainingTime + '秒' }}</span>
+    </div>
+    <div class="bs-footer-item">
+      <span>👥</span> 选手 <span class="bs-footer-val" id="bigscreen-participants-bottom">{{ scoreboard.length }}</span>
+    </div>
+    <div class="bs-footer-item">
+      <span>📋</span> 题目 <span class="bs-footer-val" id="bigscreen-problem-count-bottom">{{ problemCount }}</span>
+    </div>
+  </div>
+</div>
+
+<script>
+(function() {
+  function toBJTime(isoStr) {
+    var d = new Date(isoStr);
+    return d.toLocaleString('zh-CN', {
+      hour: '2-digit', minute: '2-digit', second: '2-digit',
+      hour12: false, timeZone: 'Asia/Shanghai'
+    });
+  }
+
+  var datetimeEls = document.querySelectorAll('.datetime-bj');
+  for (var i = 0; i < datetimeEls.length; i++) {
+    var iso = datetimeEls[i].getAttribute('data-iso');
+    if (iso) datetimeEls[i].textContent = toBJTime(iso);
+  }
+
+  var container = document.getElementById('bigscreen-container') || {};
+  var tid = container.getAttribute('data-tid') || '';
+  if (!tid) return;
+  // 优先用后端 this.url() 生成的地址（带 /d/<domainId> 前缀，换域后依然正确）
+  var apiUrl = container.getAttribute('data-api-url') || ('/bigscreen/api/' + tid);
+
+  var $timeEl = document.getElementById('bigscreen-remaining-time');
+  var $timeBottom = document.getElementById('bigscreen-remaining-time-bottom');
+  var $statusEl = document.getElementById('bigscreen-contest-status');
+  var $statusBottom = document.getElementById('bigscreen-footer-status');
+  var $participantsB = document.getElementById('bigscreen-participants-bottom');
+  var $problemCountB = document.getElementById('bigscreen-problem-count-bottom');
+  var $titleText = document.getElementById('bigscreen-contest-title-text');
+  var $sbLeft = document.getElementById('bigscreen-scoreboard-left');
+  var $sbRight = document.getElementById('bigscreen-scoreboard-right');
+  var $submissionsEl = document.getElementById('bigscreen-submissions');
+
+  var remaining = parseInt($timeEl.getAttribute('data-seconds')) || 0;
+  var prevRankMap = {};
+  var lastFp = '';
+  var knownSubIds = {};
+
+  /* 音效 */
+  var audioCtx = null;
+  function getCtx() {
+    if (!audioCtx) try { audioCtx = new (window.AudioContext || window.webkitAudioContext)(); } catch(e) {}
+    return audioCtx;
+  }
+  function playBeep(isAC) {
+    try {
+      var c = getCtx(); if (!c) return;
+      if (isAC) {
+        var t = c.currentTime;
+        [523,659,784].forEach(function(f,i) {
+          var o=c.createOscillator(),g=c.createGain(); o.connect(g); g.connect(c.destination);
+          o.frequency.value=f; o.type='sine';
+          g.gain.setValueAtTime(0.2,t+i*0.12);
+          g.gain.exponentialRampToValueAtTime(0.01,t+i*0.12+0.2);
+          o.start(t+i*0.12); o.stop(t+i*0.12+0.2);
+        });
+      } else {
+        var o=c.createOscillator(),g=c.createGain(); o.connect(g); g.connect(c.destination);
+        o.frequency.value=220; o.type='triangle';
+        g.gain.setValueAtTime(0.15,c.currentTime);
+        g.gain.exponentialRampToValueAtTime(0.01,c.currentTime+0.25);
+        o.start(); o.stop(c.currentTime+0.25);
+      }
+    } catch(e){}
+  }
+  /* 语音 */
+  var sq=[], sp=false;
+  function qProcess() {
+    if(sp||!sq.length)return; sp=true;
+    var m=sq.shift();
+    try{getCtx();var u=new SpeechSynthesisUtterance(m);u.lang='zh-CN';u.rate=1.1;u.volume=0.9;u.onend=u.onerror=function(){sp=false;qProcess();};speechSynthesis.speak(u);}catch(e){sp=false;qProcess();}
+  }
+  function speak(t) { if(!window.speechSynthesis)return; sq.push(t); qProcess(); }
+
+  /* 倒计时 */
+  setInterval(function() {
+    if (remaining <= 0) {
+      var txt = '比赛已结束';
+      if ($timeEl) $timeEl.textContent = txt;
+      if ($timeBottom) $timeBottom.textContent = txt;
+      return;
+    }
+    remaining--;
+    var h=Math.floor(remaining/3600), m=Math.floor((remaining%3600)/60), s=remaining%60;
+    var txt = h>0 ? h+'h '+m+'m' : m>0 ? m+'m '+s+'s' : s+'s';
+    if ($timeEl) $timeEl.textContent = txt;
+    if ($timeBottom) $timeBottom.textContent = txt;
+  }, 1000);
+
+  function bearIcon(pct) {
+    if(pct>=100) return {e:'🎉',c:'icon-party'};
+    if(pct>=60)  return {e:'🐻',c:'icon-runner'};
+    if(pct>=30)  return {e:'🏃',c:'icon-hustle'};
+    return {e:'🐣',c:'icon-spark'};
+  }
+  function barColor(pct) {
+    if(pct>=100) return 'background:linear-gradient(90deg, #00e676, #00c853)';
+    if(pct>=50)  return 'background:linear-gradient(90deg, #ff9100, #ffab40)';
+    return 'background:linear-gradient(90deg, #ff5252, #ff7043)';
+  }
+
+  function buildColumn(scores, start, cnt, pCount) {
+    var h='', end=Math.min(scores.length, start+cnt);
+    for (var i=start;i<end;i++) {
+      var r=scores[i], pct=pCount>0?(r.solved/pCount*100):0;
+      var rk=r.rank;
+      if(rk===1)rk='01'; else if(rk===2)rk='02'; else if(rk===3)rk='03'; else rk=(rk<10?'0':'')+rk;
+      var rCls = (r.rank===1?'bs-rank-1':r.rank===2?'bs-rank-2':r.rank===3?'bs-rank-3':'bs-rank-n');
+      var old=prevRankMap[r.uid], chg=(old!==undefined&&old!==r.rank);
+      var flCls=chg?' flash-me':'';
+      var rowBg = r.rank<=3?'background: linear-gradient(90deg, rgba(255,215,0,0.08), transparent)':'';
+      var arrow='';
+      if(chg){
+        if(r.rank<old) arrow=' <span style="color:#00e676;font-size:10px;">↑'+(old-r.rank)+'</span>';
+        else arrow=' <span style="color:#ff5252;font-size:10px;">↓'+(r.rank-old)+'</span>';
+      }
+      var ic=bearIcon(pct), fCls=pct>=100?' bar-glow':'';
+      h+='<tr class="bs-sb-row'+flCls+'" data-uid="'+r.uid+'" data-rank="'+r.rank+'" style="'+rowBg+'">'+
+        '<td class="bs-rank-cell '+rCls+'">'+rk+arrow+'</td>'+
+        '<td>'+
+          '<div class="bs-name-cell">'+(r.displayName||r.uname||'')+'</div>'+
+          '<div class="bs-progress">'+
+            '<div class="bs-progress-fill'+fCls+'" style="width:'+pct+'%;'+barColor(pct)+'"></div>'+
+            '<span class="bs-progress-icon '+ic.c+'" style="left:calc('+pct+'% - 11px);">'+ic.e+'</span>'+
+          '</div>'+
+          '<div class="bs-progress-label">'+r.solved+'/'+pCount+'</div>'+
+        '</td>'+
+        '<td class="bs-score-cell">'+r.totalScore+'</td>'+
+        '</tr>';
+    }
+    if(end===start) h='<tr><td colspan="3" style="text-align:center;padding:24px;color:#3a6aaa;">NO DATA</td></tr>';
+    return h;
+  }
+
+  function buildFeed(data) {
+    if(!data.submissions||!data.submissions.length) return '<div style="text-align:center;padding:30px;color:#3a6aaa;">NO SUBMISSIONS</div>';
+    var h='';
+    for(var i=0;i<Math.min(data.submissions.length,20);i++){
+      var s=data.submissions[i]; knownSubIds[String(s._id)]=true;
+      h+='<div class="bs-feed-item '+(s.isAC?'bs-feed-ac':'bs-feed-fail')+'">'+
+        '<div class="bs-feed-head">'+
+          '<span>'+toBJTime(s.time)+'</span>'+
+          '<span class="bs-feed-badge '+(s.isAC?'ac':'fail')+'">'+s.statusText+'</span>'+
+        '</div>'+
+        '<div class="bs-feed-msg '+(s.isAC?'ac':'fail')+'">'+s.message+'</div>'+
+        '<div class="bs-feed-detail">'+
+          '<span class="bs-feed-user">'+s.uname+'</span> › '+
+          '<span class="bs-feed-prob">'+s.ptitle+'</span>'+
+          (s.score>0&&!s.isAC?' <span style="margin-left:6px;color:#ffab40;">+'+s.score+'</span>':'')+
+        '</div></div>';
+    }
+    return h;
+  }
+
+  function fingerprint(d) {
+    var p=[];
+    if(d.scoreboard) for(var i=0;i<d.scoreboard.length;i++) { var r=d.scoreboard[i]; p.push(r.uid+':'+r.rank+':'+r.solved+':'+r.totalScore); }
+    if(d.submissions&&d.submissions.length) p.push('s:'+d.submissions[0]._id);
+    return p.join('|');
+  }
+
+  function announce(d) {
+    if(!d.submissions||!d.submissions.length)return;
+    for(var i=0;i<Math.min(d.submissions.length,10);i++){
+      var s=d.submissions[i], id=String(s._id);
+      if(!knownSubIds[id]){knownSubIds[id]=true;playBeep(s.isAC);
+        var m=s.message.replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\u{2300}-\u{23FF}]/gu,'').trim();speak(m);}
+    }
+  }
+
+  function fetchData() {
+    fetch(apiUrl,{headers:{'Accept':'application/json','X-Requested-With':'XMLHttpRequest'}})
+    .then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);return r.json();})
+    .then(function(d){
+      if(!d||!d.success)return;
+
+      if(d.remainingTime!==undefined){
+        remaining=d.remainingTime;
+        var h=Math.floor(remaining/3600),m=Math.floor((remaining%3600)/60),s=remaining%60;
+        var t=h>0?h+'h '+m+'m':m>0?m+'m '+s+'s':s+'s';
+        if($timeEl)$timeEl.textContent=t;
+        if($timeBottom)$timeBottom.textContent=t;
+      }
+
+      if($statusEl&&d.contestStatus){
+        var st='进行中';
+        if(d.contestStatus==='running') st='进行中';
+        else if(d.contestStatus==='ended') st='已结束';
+        else st='等待中';
+        $statusEl.textContent=st;
+        if(d.contestStatus==='running') $statusEl.style.color='#4caf50';
+        else if(d.contestStatus==='ended') $statusEl.style.color='#ff5252';
+        else $statusEl.style.color='#ffb74d';
+      }
+      if($statusBottom&&d.contestStatus){
+        if(d.contestStatus==='running')$statusBottom.textContent='进行中';
+        else if(d.contestStatus==='ended')$statusBottom.textContent='已结束';
+        else $statusBottom.textContent='等待开始';
+      }
+
+      if($participantsB&&d.scoreboard)$participantsB.textContent=d.scoreboard.length;
+      if($problemCountB&&d.problemCount!==undefined)$problemCountB.textContent=d.problemCount;
+
+      announce(d);
+      var fp=fingerprint(d);
+      if(fp!==lastFp){
+        lastFp=fp;
+        if($sbLeft&&d.scoreboard){
+          var pc=d.problemCount||(d.scoreboard[0]?d.scoreboard[0].problemCount:0)||0;
+          var nm={}; for(var i=0;i<d.scoreboard.length;i++)nm[d.scoreboard[i].uid]=d.scoreboard[i].rank;
+          $sbLeft.innerHTML=buildColumn(d.scoreboard,0,10,pc);
+          if($sbRight)$sbRight.innerHTML=buildColumn(d.scoreboard,10,10,pc);
+          prevRankMap=nm;
+        }
+        if($submissionsEl)$submissionsEl.innerHTML=buildFeed(d);
+      }
+    }).catch(function(e){console.error('[bigscreen]',e);});
+  }
+
+  setInterval(fetchData,5000);
+  fetchData();
+})();
+</script>

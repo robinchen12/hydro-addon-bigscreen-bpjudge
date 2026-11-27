@@ -1,0 +1,8 @@
+{
+  "name": "bigscreen-bpjudge",
+  "version": "1.0.0",
+  "description": "Contest Big Screen - Live scoreboard and submission announcements for HydroOJ",
+  "main": "index.ts",
+  "author": "BPJudge",
+  "license": "AGPL-3.0"
+}

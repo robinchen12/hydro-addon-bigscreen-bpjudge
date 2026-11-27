@@ -1,0 +1,48 @@
+# 比赛大屏
+
+> bigscreen-bpjudge 1.0.0 · HydroOJ 插件
+
+比赛大屏（实时榜单 + 提交播报）。已二次开发：URL 全部改域感知（自动带 `/d/<domainId>` 前缀）、API 支持跨域读取（`bigscreen.cors`）
+
+## 演示视频
+
+> 视频正在制作中，完成后会放在本仓库 Release 的 `video` 标签下。
+
+## 功能
+
+- 比赛大屏（实时榜单 + 提交播报）
+- 已二次开发：URL 全部改域感知（自动带 `/d/<domainId>` 前缀）、API 支持跨域读取（`bigscreen.cors`）
+
+## 路由
+
+`/bigscreen`、`/bigscreen/:tid`、`/bigscreen/api/:tid`
+
+## 安装
+
+```bash
+# 1. 放进 Hydro 的 addons 目录
+git clone https://github.com/<your-name>/hydro-addon-bigscreen-bpjudge.git /root/.hydro/addons/bigscreen-bpjudge
+
+# 2. 登记到 /root/.hydro/addon.json 的 addons 数组
+#    形如 "/root/.hydro/addons/bigscreen-bpjudge"
+
+# 3. 重启
+pm2 restart hydrooj
+```
+
+## 配置
+
+安装后在「控制面板 → 系统设置」中搜索 `bigscreen-bpjudge` 对应的配置项。部分插件需要先安装同站点的其他插件（如宠物/课程依赖硬币系统），请按「功能」一节说明准备。
+
+## 兼容
+
+- HydroOJ 5.x Community
+- Node.js 18+
+
+## License
+
+MIT，详见 [LICENSE](./LICENSE)
+
+## 致谢
+
+本项目基于 OpenBPJudge 二次开发，原作品版权归原作者所有。
